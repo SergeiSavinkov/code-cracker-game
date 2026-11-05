@@ -1,5 +1,10 @@
 \documentclass[11pt, a4paper]{article}
 \usepackage[left=25mm, right=20mm, top=20mm, bottom=20mm]{geometry}
+\usepackage{array}
+\usepackage{float}
+\usepackage{textcomp}
+\usepackage{enumitem}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0.5em} 
 
@@ -59,5 +64,130 @@ Players continue using their physical boards, while the software coordinates the
     \item The system must recognize the two types of feedback pegs and verify that they are consistent with the rules of Code Cracker.
     \item The system must notify both players of inconsistencies and allow them to review previous guesses and correct recognition errors.
 \end{itemize}
+
+%Homework 2
+\section{Feasibility study}
+\subsection{Introduction}
+This document presents the feasibility study for the Overboard Code Cracker project, which was originally proposed in Homework 1.
+The system aims to help two players living in different cities continue playing Code Cracker using their physical boards.
+Cameras and computer vision detect peg placement and completed guesses, converting them into a shared digital game state that is synchronized between both players.
+
+The inital problem definition has been refined to clarify how synchronization works. 
+Each player camera continuously tracks their physical board, while the application compares its detected state with the expected game state received from the other player.
+If missing or unexpected pegs are detected, the system alerts both players and allows them to review the game history and resolve inconsistencies.
+
+\subsection{Problem Definition}
+Two elderly friends living in different cities want to continue playing Code Cracker using their physical boards.
+However, tracking previous guesses, counting turns and calcukating manually can lead to misplaced pegs, calculation errors and misunderstandings.
+These problems make remote gameplay more difficult and can cause disagreements between the players.
+
+\subsection{Proposed Solution}
+Proposed a software system that connets two physical Code Cracker boards using cameras and computer vision. 
+The system recognizes coloured pegs and guesses from players, updates a shared digital game state and synchronizes it between both players.
+It also compares each detected board state with the expected state and notifies both players about inconsistencies so they can review and correct errors.
+
+\subsection{Feasibility Evaluation}
+\begin{enumerate}
+    \item Technical Feasibility
+    % ТЕХНИЧЕСКАЯ ЧАСТЬ
+    \begin{enumerate}[label=\Roman*.]
+        \item Programming language and library support
+        \begin{itemize}
+            \item Python can be used for computer vision and game-state processing, while JavaScript can be used to develop the user interface and network communication.
+            \item OpenCV (open-source computer vision library) can be integrated to process camera images and recognize coloured pegs, reducing the need to implement image-processing algorithms from scratch.
+        \end{itemize}
+        \item Computer Vision and Game rule Verification
+        \begin{itemize}
+            \item OpenCV (open-source computer vision library) provides image-processing functions that can help detect peg colours and positions.
+            \item The rules of Code Cracker can be implemented using standard algorithms to verify pegs and compare detected board states with the expected game state.
+        \end{itemize}
+        \item Network Communication and synchronization
+        \begin{itemize}
+            \item WebSocket libraries can be used to transmit moves between players and update the shared game state in near real time.
+            \item Internet interruptions may delay updates or cause synchronization errors, so the application should preserve the latest game state and synchronize again after reconnection.
+        \end{itemize}
+    \end{enumerate}
+    Based on analysis, the project is technically feasible using existing programming languages and open-source tools. 
+    The main risks are inaccurate peg recognition and synchronization errors, which can be reduced through testing and appropriate recovery mechanisms.
+    % ТЕХНИЧЕСКАЯ ЧАСТЬ
+    \item Economic Feasibility
+        \begin{itemize}
+        \item \textbf{Cost estimation method:} follow the modular decomposition approach the system is divided into subsystems and the estimated cost of each component is calculated separately.
+        \item \textbf{Salary and effort estimates:} based on assumed European software development costs of approximately \texteuro{}2500 - 4000 per developer per month. The initial development is expected to take approximately 3 - 4 months, with a small team consisting of software developers and part-time testing support.
+        \item \textbf{Maintenance and overhead:} annual maintenance is estimated at approximately 15\% of the initial development cost. Additional infrastructure costs are expected to be relatively low because the system can use existing computers, ordinary cameras or smartphones and open-source software libraries.
+        \begin{table}[H]
+            
+        \center
+            \begin{tabular}{|P{0.25\textwidth}|P{0.20\textwidth}|P{0.45\textwidth}|}
+                \hline
+                \textbf{Category} & \textbf{Estimated cost (\texteuro{})} & \textbf{Description} \\
+                \hline
+                Software development & 18000 & Application development, game-state synchronization, digital game history and user interface. \\
+                \hline
+                Computer vision & 4500 & Recognition of coloured pegs, detection of completed moves and identification of board inconsistencies. \\
+                \hline
+                Testing and quality assurance & 3000 & Testing recognition accuracy, synchronization, and game-rule verification. \\
+                \hline
+                Infrastructure and equipment & 1000 & Hosting, communication services and testing equipment. \\
+                \hline
+                Maintenance (first year) & 3000 & Bug fixes, software updates and compatibility improvements. \\
+                \hline
+                \textbf{Total (first year)} & \textbf{29500} & \\
+                \hline
+            \end{tabular}
+        \end{table}
+    \end{itemize}
+    \item Operational Feasibility
+    \begin{itemize}
+        \item The system integrates naturally into the players existing gaming habits, allowing them to continue using physical Code Cracker boards while playing remotely.
+        \item Players can use the application with minimal training, as it provides a simple interface, automatic game tracking,and clear notifications about inconsistencies.
+        \item The system reduces manual effort and disagreements by synchronizing game states, checking feedback against the game rules and allowing players to review previous moves.
+        \item Maintenance will be handled by the development team, which will fix bugs, update the software and improve peg recognition accuracy.
+        \item Impact users routines is low as the solution adds automatic tracking and verification without requiring specialized equipment or replacing existing game boards.
+    \end{itemize}
+    The proposed solution offers several economic benefits. 
+    The use of existing cameras and physical boards avoids the need for specialized equipment, while open-source libraries reduce software costs. 
+    Automatic game tracking and verification can also reduce manual effort and errors. 
+\end{enumerate}
+
+\subsection{Comparison with Existing Solutions}
+\begin{table}[H]
+    \centering
+    \begin{tabular}{|P{0.25\textwidth}|P{0.30\textwidth}|P{0.35\textwidth}|}
+        \hline
+        \textbf{Existing solution} & \textbf{Limitations} & \textbf{How our solution improves it} \\
+        \hline
+        Video calls (Zoom, FaceTime) & Players must manually track moves and check the game state. Misunderstandings can occur. & Automatically detects peg placements, synchronizes both physical boards and alerts players about inconsistencies. \\
+        \hline
+        Digital game & Players use a digital board instead of their own physical boards. & Allows players to continue using their physical boards while benefiting from automatic game tracking and verification. \\
+        \hline
+        Manual tracking using physical boards & Players must remember previous guesses and resolve disagreements themselves. & Maintains a shared digital game history, checks feedback against game rules, and helps players identify and correct errors. \\
+        \hline
+    \end{tabular}
+    
+\end{table}
+
+\subsection{Potential Risks}
+\begin{table}[H]
+    \centering
+    \begin{tabular}{|P{0.45\textwidth}|P{0.45\textwidth}|}
+        \hline
+        \textbf{Risk} & \textbf{Solution} \\
+        \hline
+        Internet connection failure & Notify players about connection problems and synchronize game state \\
+        \hline
+        Synchronization errors between physical boards & Compare detected board states with the shared digital game state and alert both players about inconsistencies \\
+        \hline
+        False alerts about incorrect moves & Allow players to review the game history and confirm or correct detected errors \\
+        \hline
+        Incorrect peg recognition & Allow players to manually correct incorrectly detected pegs if both agree with this \\
+        \hline
+    \end{tabular}    
+\end{table}
+
+\subsection{Conclusion}
+The proposed Overboard Code Cracker system is technically, economically, and operationally feasible. 
+By combining computer vision, physical board tracking, game state synchronization and automatic move verification, it reduce the problem of misunderstandings and disputes during remote games. 
+The solution allows players to continue using their physical boards while benefiting from automated tracking and a shared game history.
 
 \end{document}
