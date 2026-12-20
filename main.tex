@@ -1,14 +1,33 @@
 \documentclass[11pt, a4paper]{article}
 \usepackage[left=25mm, right=20mm, top=20mm, bottom=20mm]{geometry}
 \usepackage{array}
-\usepackage{float}
+\usepackage{booktabs}
+\usepackage{tabularx}
 \usepackage{textcomp}
 \usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{float} % Required for the [H] float placement option
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{setspace}
+\setstretch{1.05}
+\hypersetup{linktoc=all}
 \newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{0.5em} 
+\setlength{\parskip}{0.45em}
+\setlength{\headheight}{14pt}
+\setlength{\emergencystretch}{3em}
+\setlist[enumerate]{leftmargin=*, itemsep=0.25em, topsep=0.3em}
+\setlist[itemize]{leftmargin=*, itemsep=0.2em, topsep=0.3em}
+\captionsetup{font=small, labelfont=bf}
+\titleformat{\section}{\Large\bfseries}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.7em}{}
 
 \begin{document}
+
+\pagenumbering{gobble}
 
 \begin{titlepage}
     \centering
@@ -19,13 +38,15 @@
 
     \vspace{4cm}
 
-    {\Huge \bfseries Overboard Code Cracker\par}
+    {\huge \bfseries Software Requirements Specification}
+
+    {\Large \bfseries Overboard Code Cracker\par}
 
     \vspace{4.5cm}
 
     \begin{flushright}
         {\large Authors: Sergei Savinkov, Artem Nesterov, Ivan Mikhailov\par
-        Course: Programsko inženirstvo EN\par
+        Course: Programsko in\v{z}enirstvo EN\par
         Group: 01\par}
     \end{flushright}
 
@@ -35,159 +56,593 @@
 
 \end{titlepage}
 
-%Homework 1
+\pagenumbering{roman}
+
+\section*{Revision history}
+\addcontentsline{toc}{section}{Revision History}
+
+\begin{table}[H]
+    \centering
+    \renewcommand{\arraystretch}{1.4}
+    \begin{tabularx}{\textwidth}{|p{0.20\textwidth}|p{0.15\textwidth}|X|p{0.13\textwidth}|}
+        \hline
+        \textbf{Name} & \textbf{Date} & \textbf{Reason For Changes} & \textbf{Version} \\
+        \hline
+        Sergei Savinkov & 17.12.2026 &
+        Revised the introduction, clarified functional and non-functional requirements, improved use case descriptions, and corrected inconsistencies between requirements and diagrams. & 1.1 \\
+        \hline
+    \end{tabularx}
+    \caption{Revision History}
+\end{table}
+
+\newpage
+\tableofcontents
+\newpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+\section{Introduction}
+
+This document presents the Software Requirements Specification (SRS) for the Overboard Code Cracker system. The system enables two Players in different locations to play Code Cracker using their physical boards while reducing the effort required to record guesses, track previous turns, and calculate feedback manually.
+
+The system connects two physical Code Cracker boards located in different places. Each Player uses a camera positioned above the board. Computer vision is used to recognize peg colours and positions and to detect completed guesses. The recognized information is converted into a digital representation and synchronized between the Players. The system also compares each physical board with its expected digital state, validates feedback according to the game rules, and notifies the Players when inconsistencies are detected.
+
+This document defines the functional and non-functional requirements of the Overboard Code Cracker system and presents its use cases, process diagrams, state diagram, and user-interface mockups. It is intended for the students, instructors, and developers involved in the system's design, implementation, and evaluation.
+
+\subsection*{General description}
+\textbf{Users.} Each game involves two Players. The Host creates the game and invites the second Player. In each round, one Player takes the Codemaker role and the other takes the Codebreaker role. These are roles performed by the two Players, not separate actor types.
+
+\textbf{Operating environment and constraints.} Each Player uses a web browser, an internet connection, and a camera that provides a clear view of the complete physical board. A built-in laptop camera may be used if the laptop can be positioned above the board; otherwise, an external camera or camera stand is required. The system detects peg placements and synchronizes the corresponding digital information, but it does not place or move physical pegs.
+
+\textbf{External interfaces.} The web browser accesses camera images through its standard camera interface, displays game information and controls, and exchanges game events with the other Player over an encrypted network connection.
+
+\subsection*{Definitions and game rules}
+\begin{tabular}{@{}P{0.25\textwidth}P{0.68\textwidth}@{}}
+    \textbf{Codemaker} & The Player who chooses the secret code for a round. \\[2pt]
+    \textbf{Codebreaker} & The Player who guesses the secret code. \\[2pt]
+    \textbf{Round} & One sequence in which one Player acts as Codemaker and the other as Codebreaker. \\[2pt]
+    \textbf{Secret code area} & The marked board area where the Codemaker places the hidden code. \\[2pt]
+    \textbf{Exact-match feedback} & A peg indicates a guessed colour in its exact position. \\[2pt]
+    \textbf{Colour-match feedback} & A peg indicates a guessed colour in a different position. \\
+\end{tabular}
+
+Each code and guess has four pegs. The default palette has six colours; the Host may select 4--8 colours and 8--12 guesses per round. Defaults are six colours and ten guesses. Repeated colours are allowed. Feedback counts exact matches first, then counts matching colours among the remaining pegs by multiplicity; an exact match is not counted twice.
+
+The Codebreaker places each guess on the physical board. The system sends the recognized guess to the Codemaker, who reproduces it on their board and places the feedback pegs. The system recognizes and validates the feedback before sending it to the Codebreaker, who reproduces it on their board. A game consists of two rounds, and the Players swap roles for the second round. The Codebreaker earns one point by cracking the secret code; otherwise, the Codemaker earns one point. The Player with the higher total score wins. If the scores are equal, the game ends in a draw.
+
+\subsection*{List of abbreviations}
+
+\begin{description}[leftmargin=2.8cm, style=nextline]
+    \item[SRS] Software Requirements Specification
+    \item[FR] Functional Requirement
+    \item[NFR] Non-functional Requirement
+    \item[UC] Use Case
+    \item[HTTPS] Hypertext Transfer Protocol Secure
+    \item[WSS] WebSocket Secure
+    \item[Mbit/s] Megabits per second
+\end{description}
+
+\clearpage
+
 \section{Problem definition}
-\subsection{Problem}
-Two elderly friends now live in different cities but they have a long tradition of playing logic-based Code Cracker games remotely.
-They set up video cameras over their game boards to track each others attempts.
-However, due to the cognitive load of managing intermediate guessing rows, 
-tracking historical turn sequences and manually computing exact feedback for each row, 
-they frequently lose count, misplace pegs or make calculation errors.
-This leads to confusion, mutual accusations of cheating and ultimately undermines their desire to continue playing together.
+Two friends who live in different cities want to continue playing Code Cracker remotely using their physical game boards. At present, they use cameras to show their boards to one another. However, they must manually track previous guesses, monitor the order of turns, and calculate the feedback for each guess. This creates additional effort and can lead to lost turns, misplaced pegs, and calculation errors. These problems can cause misunderstandings and make remote play less convenient. The Overboard Code Cracker system is intended to reduce these difficulties by recognizing board states, maintaining a shared digital game history, validating feedback, and notifying both Players about inconsistencies.
 
-\subsection{Proposed solution}
-A software system that connects two physical Code Cracker boards located in different cities. Each player uses a camera positioned above their board. 
-Computer vision identifies the placement of coloured pegs and detects when a new guess has been completed. 
-When a player places new pegs the system detects this, converts everything into a digital representation and transmits it to the other participant in order to set the new game state. 
-The receiving application then compares the expected game state with the board state detected by its own camera.
+\section{User story}
 
-This allows both physical boards to be tracked in the same digital game history. 
-If a board does not reflect the expected state or if the feedback pegs violate the rules of code cracker the system alerts both players and allows them to review the inconsistency. 
-Players continue using their physical boards, while the software coordinates the game state between their.
+As a Code Cracker Player, I want to play remotely using my physical board while the system tracks and synchronizes the game, so that I can focus on making guesses instead of recording turns and calculating feedback manually.
 
-\subsection{Requirements the solution must meet}
-\begin{itemize}
-    \item The system must support two players playing Code Cracker remotely using separate physical boards and cameras.
-    \item The system must use computer vision to recognize coloured pegs and completed guesses on each board.
-    \item The system must update a shared digital game state with recognized guesses, which maintains the shared game history and synchronizes updates between both players.
-    \item The system must compare each physical board with its expected digital state and detect misplaced, missing or unexpected pegs.
-    \item The system must recognize the two types of feedback pegs and verify that they are consistent with the rules of Code Cracker.
-    \item The system must notify both players of inconsistencies and allow them to review previous guesses and correct recognition errors.
-\end{itemize}
-
-%Homework 2
-\section{Feasibility study}
-\subsection{Introduction}
-This document presents the feasibility study for the Overboard Code Cracker project, which was originally proposed in Homework 1.
-The system aims to help two players living in different cities continue playing Code Cracker using their physical boards.
-Cameras and computer vision detect peg placement and completed guesses, converting them into a shared digital game state that is synchronized between both players.
-
-The inital problem definition has been refined to clarify how synchronization works. 
-Each player camera continuously tracks their physical board, while the application compares its detected state with the expected game state received from the other player.
-If missing or unexpected pegs are detected, the system alerts both players and allows them to review the game history and resolve inconsistencies.
-
-\subsection{Problem Definition}
-Two elderly friends living in different cities want to continue playing Code Cracker using their physical boards.
-However, tracking previous guesses, counting turns and calcukating manually can lead to misplaced pegs, calculation errors and misunderstandings.
-These problems make remote gameplay more difficult and can cause disagreements between the players.
-
-\subsection{Proposed Solution}
-Proposed a software system that connets two physical Code Cracker boards using cameras and computer vision. 
-The system recognizes coloured pegs and guesses from players, updates a shared digital game state and synchronizes it between both players.
-It also compares each detected board state with the expected state and notifies both players about inconsistencies so they can review and correct errors.
-
-\subsection{Feasibility Evaluation}
-\begin{enumerate}
-    \item Technical Feasibility
-    % ТЕХНИЧЕСКАЯ ЧАСТЬ
-    \begin{enumerate}[label=\Roman*.]
-        \item Programming language and library support
-        \begin{itemize}
-            \item Python can be used for computer vision and game-state processing, while JavaScript can be used to develop the user interface and network communication.
-            \item OpenCV (open-source computer vision library) can be integrated to process camera images and recognize coloured pegs, reducing the need to implement image-processing algorithms from scratch.
-        \end{itemize}
-        \item Computer Vision and Game rule Verification
-        \begin{itemize}
-            \item OpenCV (open-source computer vision library) provides image-processing functions that can help detect peg colours and positions.
-            \item The rules of Code Cracker can be implemented using standard algorithms to verify pegs and compare detected board states with the expected game state.
-        \end{itemize}
-        \item Network Communication and synchronization
-        \begin{itemize}
-            \item WebSocket libraries can be used to transmit moves between players and update the shared game state in near real time.
-            \item Internet interruptions may delay updates or cause synchronization errors, so the application should preserve the latest game state and synchronize again after reconnection.
-        \end{itemize}
-    \end{enumerate}
-    Based on analysis, the project is technically feasible using existing programming languages and open-source tools. 
-    The main risks are inaccurate peg recognition and synchronization errors, which can be reduced through testing and appropriate recovery mechanisms.
-    % ТЕХНИЧЕСКАЯ ЧАСТЬ
-    \item Economic Feasibility
-        \begin{itemize}
-        \item \textbf{Cost estimation method:} follow the modular decomposition approach the system is divided into subsystems and the estimated cost of each component is calculated separately.
-        \item \textbf{Salary and effort estimates:} based on assumed European software development costs of approximately \texteuro{}2500 - 4000 per developer per month. The initial development is expected to take approximately 3 - 4 months, with a small team consisting of software developers and part-time testing support.
-        \item \textbf{Maintenance and overhead:} annual maintenance is estimated at approximately 15\% of the initial development cost. Additional infrastructure costs are expected to be relatively low because the system can use existing computers, ordinary cameras or smartphones and open-source software libraries.
-        \begin{table}[H]
-            
-        \center
-            \begin{tabular}{|P{0.25\textwidth}|P{0.20\textwidth}|P{0.45\textwidth}|}
-                \hline
-                \textbf{Category} & \textbf{Estimated cost (\texteuro{})} & \textbf{Description} \\
-                \hline
-                Software development & 18000 & Application development, game-state synchronization, digital game history and user interface. \\
-                \hline
-                Computer vision & 4500 & Recognition of coloured pegs, detection of completed moves and identification of board inconsistencies. \\
-                \hline
-                Testing and quality assurance & 3000 & Testing recognition accuracy, synchronization, and game-rule verification. \\
-                \hline
-                Infrastructure and equipment & 1000 & Hosting, communication services and testing equipment. \\
-                \hline
-                Maintenance (first year) & 3000 & Bug fixes, software updates and compatibility improvements. \\
-                \hline
-                \textbf{Total (first year)} & \textbf{29500} & \\
-                \hline
-            \end{tabular}
-        \end{table}
-    \end{itemize}
-    \item Operational Feasibility
-    \begin{itemize}
-        \item The system integrates naturally into the players existing gaming habits, allowing them to continue using physical Code Cracker boards while playing remotely.
-        \item Players can use the application with minimal training, as it provides a simple interface, automatic game tracking,and clear notifications about inconsistencies.
-        \item The system reduces manual effort and disagreements by synchronizing game states, checking feedback against the game rules and allowing players to review previous moves.
-        \item Maintenance will be handled by the development team, which will fix bugs, update the software and improve peg recognition accuracy.
-        \item Impact users routines is low as the solution adds automatic tracking and verification without requiring specialized equipment or replacing existing game boards.
-    \end{itemize}
-    The proposed solution offers several economic benefits. 
-    The use of existing cameras and physical boards avoids the need for specialized equipment, while open-source libraries reduce software costs. 
-    Automatic game tracking and verification can also reduce manual effort and errors. 
+\textbf{Acceptance criteria}
+\begin{enumerate}[label=AC-\arabic*]
+    \item The system recognizes a completed guess and shares the updated game state with the other Player (\hyperref[uc:make-guess]{UC-01}, \hyperref[uc:synchronize-game-state]{UC-02}).
+    \item The system checks the physical board against the expected digital state and validates feedback according to the selected game rules (\hyperref[uc:check-board-consistency]{UC-03}, \hyperref[uc:validate-feedback]{UC-04}).
+    \item When an inconsistency is detected, both Players are notified and can review and resolve a recognition error (\hyperref[uc:notify-errors]{UC-05}, \hyperref[uc:review-inconsistencies]{UC-06}, \hyperref[uc:correct-recognition]{UC-07}).
 \end{enumerate}
 
-\subsection{Comparison with Existing Solutions}
+\clearpage
+
+\section{Use case diagram}
+
+The Use case diagram illustrates the interactions between the Player actor and the Overboard Code Cracker system. 
+It includes the main user interactions and the supporting system functions. 
+The detailed descriptions in this document cover seven selected use cases from the diagram. 
+Codemaker and Codebreaker are roles performed by the Player; they are not separate actors.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\textwidth]{pictures/overboard_use_case.pdf}
+    \caption{Use Case Diagram of the Overboard Code Cracker System}
+    \label{fig:use-case-diagram}
+\end{figure}
+
+\clearpage
+\section{Functional requirements}
+
+\subsection*{FR1: Game creation}
+\textbf{Requirement:} The system shall allow a Host to create a private game and receive a unique eight-character game code to share with one opponent.
+
+\subsection*{FR2: Join an existing game}
+\textbf{Requirement:} The system shall allow a second Player to join an existing game by entering its valid game code and a display name.
+
+\subsection*{FR3: Camera setup and guidance}
+\textbf{Requirement:} The system shall detect the physical board, its guess rows and its secret code area from the camera image and guide the Player until the whole board is visible and lighting is sufficient.
+
+\subsection*{FR4: Game start condition}
+\textbf{Requirement:} The system shall not start the game until both Players have completed camera setup and are connected.
+
+\subsection*{FR5: Game rules}
+\textbf{Requirement:} The system shall use four pegs per code and guess, allow repeated colours, and allow the Host to select 4--8 colours and 8--12 guesses per round (defaults: six colours and ten guesses). It shall display the selected rules to both Players before each round.
+
+\subsection*{FR6: Role assignment}
+\textbf{Requirement:} The system shall assign the Codemaker role randomly in the first round and alternate the roles in each following round.
+
+\subsection*{FR7: Secret code}
+\textbf{Requirement:} The system shall recognize the code placed by the Codemaker in the secret code area and display the recognized code to the Codemaker for confirmation. The system shall store the code only after the Codemaker confirms that it is correct and shall keep it hidden from the Codebreaker until the round ends.
+
+\subsection*{FR8: Peg recognition}
+\textbf{Requirement:} The system shall recognize the colour and position of each peg on the physical board from the camera image.
+
+\subsection*{FR9: Completed guess detection}
+\textbf{Requirement:} The system shall accept a guess when all four positions in the active row are filled and unchanged for 500 ms; otherwise it shall continue monitoring without recording a guess.
+
+\subsection*{FR10: Digital game state}
+\textbf{Requirement:} The system shall convert each completed guess into a digital row and add it to the shared game history.
+
+\subsection*{FR11: Game state synchronization}
+\textbf{Requirement:} The system shall send each confirmed guess to the Codemaker and display it for copying onto their physical board. After feedback validation, it shall send the feedback to the Codebreaker and display it for copying onto their physical board.
+
+\subsection*{FR12: Board consistency check}
+\textbf{Requirement:} The system shall compare each Player's physical board with the expected digital game state and detect missing, misplaced or unexpected pegs.
+
+\subsection*{FR13: Feedback validation}
+\textbf{Requirement:} The system shall calculate feedback by counting exact matches first and then matching remaining colours by multiplicity, so duplicate colours are not over-counted. It shall recognize feedback pegs placed by the Codemaker, compare them with the calculated feedback and display both values if they differ.
+
+\subsection*{FR14: Error notification}
+\textbf{Requirement:} The system shall notify both Players about every detected inconsistency, stating the error type, the turn and the position, and shall list all issues if several are found.
+
+\subsection*{FR15: Game pause}
+\textbf{Requirement:} The system shall pause the game automatically while an inconsistency is unresolved and shall allow a Player to pause and resume the game manually.
+
+\subsection*{FR16: Inconsistency review}
+\textbf{Requirement:} The system shall show the expected board state and the detected board state side by side and allow the Player to check the physical board again.
+
+\subsection*{FR17: Recognition correction}
+\textbf{Requirement:} The system shall allow a Player to propose a correction of a wrongly recognized peg and apply it to the shared history only after the other Player confirms it.
+The responding Player shall have 24 hours to confirm or reject the proposal. The system shall send a reminder after 12 hours and expire an unanswered proposal after 24 hours, leaving confirmed history unchanged and allowing the game to resume from the last confirmed state.
+
+\subsection*{FR18: Game history}
+\textbf{Requirement:} The system shall allow both Players to view all previous turns with the guess, the feedback and its verification status.
+
+\subsection*{FR19: Game end and winner}
+\textbf{Requirement:} The system shall end each round when the code is cracked or the allowed guesses are exhausted, reveal the secret code and award one point to the Codebreaker or Codemaker respectively. It shall start a second round with roles swapped and determine the winner after both rounds; equal scores shall be reported as a draw.
+
+\subsection*{FR20: Secret-code consistency}
+\textbf{Requirement:} During a round, the system shall compare each recognized secret-code area with the Codemaker's confirmed code and notify both Players of any difference without changing the confirmed code.
+
+\clearpage
+\section{Non-functional requirements}
+
+\subsection*{NFR1: Platform}
+\textbf{Requirement:} The system must run without installation in all major web browsers (chrome, edge) and support image input from built-in or external cameras.
+
+\subsection*{NFR2: Recognition accuracy}
+\textbf{Requirement:} The system must recognize peg colors with at least 98\% accuracy per peg under normal room lighting (at least 300 lux) and with the camera positioned 30--80 cm above the board.
+
+\subsection*{NFR3: Recognition speed}
+\textbf{Requirement:} The system must recognize a completed guess within 2 seconds after the last peg is placed.
+
+\subsection*{NFR4: Synchronization speed}
+\textbf{Requirement:} The system must synchronize updated game states between both Players within 1 second on a 5 Mbit/s connection.
+
+\subsection*{NFR5: Feedback correctness}
+\textbf{Requirement:} The system must provide correct feedback in 100\% of cases, verified through automated tests covering all possible guess and code combinations for the selected rules.
+
+\subsection*{NFR6: Suitability for elderly Players}
+\textbf{Requirement:} The interface must be accessible and easy to understand, using text of at least 16 pt, large buttons and plain language. All colors must also be represented by their corresponding letters and names.
+
+\subsection*{NFR7: Easy start}
+\textbf{Requirement:} The system must allow first-time Players to join a game and complete camera setup within 5 minutes without external assistance.
+
+\subsection*{NFR8: Clear error messages}
+\textbf{Requirement:} All error messages must be clear and informative, specifying the problem, the affected turn and position, and the action required to resolve it.
+
+\subsection*{NFR9: Trustworthy history}
+\textbf{Requirement:} The system must preserve confirmed turns in the shared history and allow changes only with the agreement of both Players. All changes must be reliably logged.
+
+\subsection*{NFR10: Reliability}
+\textbf{Requirement:} The system must prevent the loss of confirmed turns and recover the game state from the last confirmed turn within 10 seconds after a connection is restored.
+
+\subsection*{NFR11: Security}
+\textbf{Requirement:} All communication must use secure protocols such as HTTPS and WSS. Access must be restricted to the two Players with the valid game code, and the secret code must remain inaccessible to the Codebreaker's device until the round ends.
+
+\subsection*{NFR12: Privacy}
+\textbf{Requirement:} The system must use camera images exclusively for peg recognition without storing them. Only Player names and game data may be stored, and finished games must be automatically deleted after 30 days.
+
+
+\clearpage
+
+\section{Use case descriptions}\label{sec:use-case-descriptions}
+
+The following descriptions document seven selected use cases from the Use Case Diagram. 
+The actor remains Player throughout the system. 
+The terms Codemaker and Codebreaker identify the roles performed by the two Players in a round. 
+In UC-07, the terms initiating Player and responding Player distinguish the participants in the correction process; they do not introduce additional actors.
+
+\subsection{UC-01: Make a guess}\label{uc:make-guess}
+
+\textbf{Actor:} Player (Codebreaker)
+
+\textbf{Related requirements:} FR8--FR10.
+
+\textbf{Preconditions:}
+\begin{itemize}
+    \item A round is active and the Player has the Codebreaker role.
+    \item The camera is configured and the physical board is visible to the system.
+    \item An unused guess row is available.
+\end{itemize}
+
+\textbf{Trigger:} The Codebreaker places pegs in the active guess row.
+
+\textbf{Basic flow:}
+\begin{enumerate}
+    \item The Player places four coloured pegs in the active row of the physical board.
+    \item The system captures camera images of the board.
+    \item The system recognizes the colour and position of each peg.
+    \item The system checks whether all four positions are occupied and remain unchanged for 500 ms.
+    \item If the row is complete and stable, the system records the guess as a digital row.
+    \item The system adds the guess to the game state and makes it available for synchronization with the other Player.
+\end{enumerate}
+
+\textbf{Postconditions:}
+\begin{itemize}
+    \item The completed guess is stored in the digital game state and shared game history.
+    \item The guess is ready to be sent to the Codemaker.
+\end{itemize}
+
+\textbf{Alternative flows:}
+\begin{enumerate}[label=\arabic* a.]
+    \item If one or more positions are empty, the system continues monitoring the active row and does not record the guess.
+    \item If the recognized colours or positions are uncertain, the system reports the issue and notifies both Players using UC-05. A Player can then open the notification and review the discrepancy using UC-06.
+\end{enumerate}
+
+\subsection{UC-02: Synchronize game state}\label{uc:synchronize-game-state}
+
+\textbf{Actor:} Player
+
+\textbf{Related requirements:} FR10--FR11.
+
+\textbf{Preconditions:}
+\begin{itemize}
+    \item Both Players are connected to the same game.
+    \item A new guess or validated feedback is available in the digital game state.
+\end{itemize}
+
+\textbf{Trigger:} The system records a completed guess or validates feedback.
+
+\textbf{Basic flow:}
+\begin{enumerate}
+    \item The system prepares the new game information for transmission.
+    \item When a guess is recorded, the system sends it to the Codemaker.
+    \item The receiving Player's application displays the guess so that the Player can copy it onto their physical board.
+    \item The Codemaker places the corresponding feedback pegs on their physical board.
+    \item The system recognizes and validates the feedback according to the selected game rules.
+    \item After validation, the system sends the feedback to the Codebreaker.
+    \item The Codebreaker's application displays the feedback so that it can be copied onto the physical board.
+    \item The system updates the shared game history so that both Players have the same confirmed digital state.
+\end{enumerate}
+
+\textbf{Postconditions:}
+\begin{itemize}
+    \item The transmitted guess and validated feedback are available to both Players.
+    \item Both applications display the same confirmed game state.
+\end{itemize}
+
+\textbf{Alternative flows:}
+\begin{enumerate}[label=\arabic* a.]
+    \item If a Player is temporarily disconnected, the system retains the last confirmed state and queues confirmed updates. After the connection is restored, the system synchronizes the queued updates and restores the shared state.
+    \item If the receiving Player's physical board does not match the synchronized state, the system reports the inconsistency using UC-05.
+    \item If the recognized feedback does not match the calculated feedback, the system does not confirm that feedback and reports the discrepancy using UC-04 and UC-05.
+\end{enumerate}
+
+\subsection{UC-03: Check board consistency}\label{uc:check-board-consistency}
+
+\textbf{Actor:} Player
+
+\textbf{Related requirements:} FR12, FR20.
+
+\textbf{Preconditions:}
+\begin{itemize}
+    \item The Player's camera is configured and the physical board is visible.
+    \item An expected digital board state exists.
+\end{itemize}
+
+\textbf{Trigger:} The system performs a consistency check after a board update or while monitoring the active game.
+
+\textbf{Basic flow:}
+\begin{enumerate}
+    \item The system obtains the expected digital state for the Player's board.
+    \item The system captures an image of the physical board.
+    \item The system recognizes the current positions and colours of the pegs.
+    \item The system compares the recognized physical state with the expected digital state.
+    \item If the states match, the system records the check as successful.
+\end{enumerate}
+
+\textbf{Postconditions:}
+\begin{itemize}
+    \item The physical board is confirmed to match the expected digital state, or a detected inconsistency is recorded for review.
+\end{itemize}
+
+\textbf{Alternative flows:}
+\begin{enumerate}[label=\arabic* a.]
+    \item If pegs are missing, misplaced or unexpected, the system records the type and location of each inconsistency and notifies both Players using UC-05.
+    \item If the recognized secret-code area differs from the Codemaker's confirmed secret code, the system reports the difference to the Players without revealing the secret code to the Codebreaker. The confirmed secret code is not changed.
+\end{enumerate}
+
+\subsection{UC-04: Validate feedback pegs}\label{uc:validate-feedback}
+
+\textbf{Actor:} Player (Codemaker)
+
+\textbf{Related requirements:} FR13.
+
+\textbf{Preconditions:}
+\begin{itemize}
+    \item A guess has been received by the Codemaker.
+    \item The confirmed secret code and the corresponding guess are available to the system.
+\end{itemize}
+
+\textbf{Trigger:} The Codemaker places feedback pegs on the physical board.
+
+\textbf{Basic flow:}
+\begin{enumerate}
+    \item The system recognizes the feedback pegs placed by the Codemaker.
+    \item The system calculates the expected feedback by counting exact-position matches first.
+    \item The system compares the remaining guessed colours with the remaining secret-code colours, counting duplicate colours by multiplicity.
+    \item The system compares the recognized feedback with the calculated feedback.
+    \item If both values match, the system confirms the feedback and makes it available for synchronization to the Codebreaker.
+\end{enumerate}
+
+\textbf{Postconditions:}
+\begin{itemize}
+    \item The feedback is confirmed and can be added to the shared game history, or a discrepancy is reported.
+\end{itemize}
+
+\textbf{Alternative flows:}
+\begin{enumerate}[label=\arabic* a.]
+    \item If the recognized feedback differs from the calculated feedback, the system displays both values, does not confirm the feedback and notifies both Players using UC-05.
+    \item If the feedback pegs cannot be recognized reliably, the system continues monitoring the board and does not confirm the feedback until it can be recognized.
+\end{enumerate}
+
+\subsection{UC-05: Notify Players about errors}\label{uc:notify-errors}
+
+\textbf{Actor:} Player
+
+\textbf{Related requirements:} FR14--FR15.
+
+\textbf{Preconditions:}
+\begin{itemize}
+    \item The system is monitoring the physical boards and the digital game state.
+\end{itemize}
+
+\textbf{Trigger:} The system detects an inconsistency between a physical and digital board state or identifies invalid feedback.
+
+\textbf{Basic flow:}
+\begin{enumerate}
+    \item The system detects an inconsistency or invalid feedback.
+    \item The system identifies the error type and the affected turn and board position, where applicable.
+    \item The system creates a notification containing the detected issue and the action required for review.
+    \item The system sends the notification to both Players.
+    \item The system pauses the game while the inconsistency remains unresolved.
+    \item Each Player can open the notification and proceed to UC-06 to review the issue.
+\end{enumerate}
+
+\textbf{Postconditions:}
+\begin{itemize}
+    \item Both Players have been informed about the detected issue.
+    \item The game remains paused while the inconsistency is unresolved.
+\end{itemize}
+
+\textbf{Alternative flows:}
+\begin{enumerate}[label=\arabic* a.]
+    \item If several inconsistencies are detected, the system includes all detected issues in the notification.
+    \item If the issue is no longer present when the board is checked again, the system updates its status and allows the Players to continue according to the confirmed game state.
+\end{enumerate}
+
+\subsection{UC-06: Review inconsistencies}\label{uc:review-inconsistencies}
+
+\textbf{Actor:} Player
+
+\textbf{Related requirements:} FR15--FR16.
+
+\textbf{Preconditions:}
+\begin{itemize}
+    \item The system has detected and reported an inconsistency.
+    \item The game is paused while the issue is unresolved.
+\end{itemize}
+
+\textbf{Trigger:} The Player opens an inconsistency notification.
+
+\textbf{Basic flow:}
+\begin{enumerate}
+    \item The Player opens the notification.
+    \item The system displays the expected digital board state and the recognized physical board state side by side.
+    \item The system identifies the affected turn, peg position and type of discrepancy.
+    \item The Player checks the corresponding physical board.
+    \item The Player determines whether the discrepancy is caused by incorrect recognition or by an actual difference on the physical board.
+    \item If the discrepancy is caused by incorrect recognition, the Player proceeds to UC-07 to propose a correction.
+    \item After the issue is resolved, the system checks the board again and updates the inconsistency status.
+\end{enumerate}
+
+\textbf{Postconditions:}
+\begin{itemize}
+    \item The inconsistency has been reviewed and its cause has been identified, or a correction proposal has been initiated.
+    \item The system retains the last confirmed game state until any proposed correction is accepted.
+\end{itemize}
+
+\textbf{Alternative flows:}
+\begin{enumerate}[label=\arabic* a.]
+    \item If the physical board is incorrect, the Player corrects the physical peg placement. The system performs the consistency check again.
+    \item If the Player cannot determine the cause, the inconsistency remains unresolved and the game remains paused.
+\end{enumerate}
+
+\subsection{UC-07: Correct recognition errors}\label{uc:correct-recognition}
+
+\textbf{Actor:} Player (initiating Player and responding Player)
+
+\textbf{Related requirements:} FR17, NFR9--NFR10.
+
+\textbf{Preconditions:}
+\begin{itemize}
+    \item An inconsistency has been reviewed using UC-06.
+    \item A Player has identified a specific recognition error.
+    \item The last confirmed game state is available.
+\end{itemize}
+
+\textbf{Trigger:} The initiating Player proposes a correction to a recognized peg.
+
+\textbf{Basic flow:}
+\begin{enumerate}
+    \item The initiating Player selects the affected turn and peg and proposes the corrected value.
+    \item The system displays the proposed change and sends it to the responding Player.
+    \item The responding Player reviews the proposal.
+    \item The responding Player confirms the proposed correction.
+    \item The system notifies the initiating Player that the correction has been accepted.
+    \item The system applies the correction to the shared game history.
+    \item The system synchronizes the corrected state with both Players.
+    \item The system checks the affected physical board again.
+    \item If the board is consistent with the corrected state, the system marks the issue as resolved and allows the game to resume.
+\end{enumerate}
+
+\textbf{Postconditions:}
+\begin{itemize}
+    \item An accepted correction is recorded in the shared game history.
+    \item Both Players have the same corrected and confirmed game state.
+    \item The correction is logged.
+\end{itemize}
+
+\textbf{Alternative flows:}
+\begin{enumerate}[label=\arabic* a.]
+    \item If the responding Player rejects the proposal, the system leaves the shared game history unchanged and notifies the initiating Player. The inconsistency remains unresolved and the game stays paused until the Players correct the physical board or agree on a valid correction.
+    \item If the responding Player does not answer within 12 hours, the system sends a reminder.
+    \item If the responding Player does not answer within 24 hours, the proposal expires. The system leaves the confirmed history unchanged and allows the game to resume from the last confirmed state.
+    \item If the post-correction board check still detects an inconsistency, the issue remains unresolved and the Players return to UC-06.
+\end{enumerate}
+
+\clearpage
+\section{Traceability: Use cases to Requirements}
+
+Table~\ref{tab:use-case-requirements-traceability} links each of the seven use cases in the Use Case Diagram to the functional requirements it supports.
+
 \begin{table}[H]
     \centering
-    \begin{tabular}{|P{0.25\textwidth}|P{0.30\textwidth}|P{0.35\textwidth}|}
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{0.47\textwidth}|X|}
         \hline
-        \textbf{Existing solution} & \textbf{Limitations} & \textbf{How our solution improves it} \\
+        \textbf{Use case} & \textbf{Related requirements} \\
         \hline
-        Video calls (Zoom, FaceTime) & Players must manually track moves and check the game state. Misunderstandings can occur. & Automatically detects peg placements, synchronizes both physical boards and alerts players about inconsistencies. \\
+        UC-01: Make a guess & FR8--FR10 \\
         \hline
-        Digital game & Players use a digital board instead of their own physical boards. & Allows players to continue using their physical boards while benefiting from automatic game tracking and verification. \\
+        UC-02: Synchronize game state & FR10--FR11 \\
         \hline
-        Manual tracking using physical boards & Players must remember previous guesses and resolve disagreements themselves. & Maintains a shared digital game history, checks feedback against game rules, and helps players identify and correct errors. \\
+        UC-03: Check board consistency & FR12, FR20 \\
         \hline
-    \end{tabular}
-    
+        UC-04: Validate feedback pegs & FR13 \\
+        \hline
+        UC-05: Notify Players about errors & FR14--FR15 \\
+        \hline
+        UC-06: Review inconsistencies & FR15--FR16 \\
+        \hline
+        UC-07: Correct recognition errors & FR17, NFR9--NFR10 \\
+        \hline
+    \end{tabularx}
+    \caption{Traceability between the seven use cases and requirements}
+    \label{tab:use-case-requirements-traceability}
 \end{table}
 
-\subsection{Potential Risks}
-\begin{table}[H]
+\clearpage
+
+\section{Activity diagram}
+The Activity diagram presents the main workflow of a game session. It shows the Players starting a game, placing guesses and feedback pegs on their physical boards, and the system recognizing peg colours and positions. 
+It also illustrates the synchronization of game information, board-consistency checks, and feedback validation. 
+If an inconsistency is detected, the system notifies both Players and supports the review and correction process. 
+The workflow relates to the seven use cases described in the use case descriptions section and continues until one of the game-ending conditions is reached.
+\begin{figure}[H]
     \centering
-    \begin{tabular}{|P{0.45\textwidth}|P{0.45\textwidth}|}
-        \hline
-        \textbf{Risk} & \textbf{Solution} \\
-        \hline
-        Internet connection failure & Notify players about connection problems and synchronize game state \\
-        \hline
-        Synchronization errors between physical boards & Compare detected board states with the shared digital game state and alert both players about inconsistencies \\
-        \hline
-        False alerts about incorrect moves & Allow players to review the game history and confirm or correct detected errors \\
-        \hline
-        Incorrect peg recognition & Allow players to manually correct incorrectly detected pegs if both agree with this \\
-        \hline
-    \end{tabular}    
-\end{table}
+    \includegraphics[width=\textwidth]{pictures/overboard_act_diag.pdf}
+    \caption{Activity Diagram of the Overboard Code Cracker System}
+    \label{fig:activity-diagram}
+\end{figure}
 
-\subsection{Conclusion}
-The proposed Overboard Code Cracker system is technically, economically, and operationally feasible. 
-By combining computer vision, physical board tracking, game state synchronization and automatic move verification, it reduce the problem of misunderstandings and disputes during remote games. 
-The solution allows players to continue using their physical boards while benefiting from automated tracking and a shared game history.
+\clearpage
+
+\section{Sequence diagram}
+The Sequence diagram illustrates the interactions between the two Players, their cameras, and the Overboard Code Cracker system during a remote game session. 
+It describes the recognition and transmission of a completed guess and the corresponding feedback exchange. 
+It also provides the interaction context for the synchronization and feedback-validation use cases (UC-01, UC-02, and UC-04).
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{pictures/overboard_sequence_diagramm.png}
+    \caption{Sequence Diagram of the Overboard Code Cracker System}
+    \label{fig:sequence-diagram}
+\end{figure}
+
+\clearpage
+\section{System state diagram}
+
+The System state diagram illustrates the principal states of the Overboard Code Cracker system during a game session. These include game setup, guess recognition, game-state synchronization, board verification, inconsistency review, and correction of recognition errors.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{pictures/overboard_state.png}
+    \caption{System State Diagram of the Overboard Code Cracker}
+    \label{fig:state-diagram}
+\end{figure}
+
+\clearpage
+
+\section{Mockup screens}
+
+The mockup screens present the main user-interface views of the Overboard Code Cracker system. They illustrate how the Players create or join a game, configure their cameras, monitor game progress, view recognized board states, receive inconsistency notifications, and review previous guesses. The mockups support the interactions described in the use case section, particularly game setup, making guesses, synchronization, error notification, inconsistency review, and correction approval.
+
+\begin{figure}[H]
+    \centering
+    \setlength{\fboxrule}{0.8pt}
+    \setlength{\fboxsep}{5pt}
+    \fcolorbox{gray!70}{white}{
+        \includegraphics[width=0.85\textwidth]{pictures/mockup_01.pdf}
+    }
+    \caption{Connect with a friend}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \fcolorbox{gray!70}{white}{
+        \includegraphics[width=0.85\textwidth]{pictures/mockup_02.pdf}
+    }
+    \caption{Set up your camera}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \fcolorbox{gray!70}{white}{
+        \includegraphics[width=0.85\textwidth]{pictures/mockup_03.pdf}
+    }
+    \caption{Play together}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \fcolorbox{gray!70}{white}{
+        \includegraphics[width=0.85\textwidth]{pictures/mockup_04.pdf}
+    }
+    \caption{Review a mismatch}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \fcolorbox{gray!70}{white}{
+        \includegraphics[width=0.85\textwidth]{pictures/mockup_05.pdf}
+    }
+    \caption{Game history and correction screen}
+\end{figure}
+
 
 \end{document}
